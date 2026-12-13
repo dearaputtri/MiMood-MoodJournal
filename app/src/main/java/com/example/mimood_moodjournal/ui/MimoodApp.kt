@@ -1293,7 +1293,7 @@ private fun ExpressionCollectionScreen(
 }
 
 // ==========================================
-// 5. RIWAYAT JURNAL / KALENDER
+// 5. RIWAYAT JURNAL / KALENDER (Filter per Tanggal Dipilih)
 // ==========================================
 @Composable
 private fun CalendarHistoryScreen(
@@ -1314,6 +1314,10 @@ private fun CalendarHistoryScreen(
     val monthTitle = SimpleDateFormat("MMMM yyyy", Locale("id", "ID")).format(cal.time)
         .replaceFirstChar { it.titlecase(Locale("id", "ID")) }
     val byDay = remember(entries) { entries.groupBy { dayKey(it.dateMillis) } }
+    val selectedEntries = remember(byDay, selectedDay) { byDay[selectedDay].orEmpty() }
+    val selectedDateTitle = remember(selectedDay) {
+        SimpleDateFormat("d MMM yyyy", Locale("id", "ID")).format(Date(millisFromKey(selectedDay)))
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -1418,44 +1422,74 @@ private fun CalendarHistoryScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Catatan terbaru", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.textPrimary)
+                Text(
+                    text = "Catatan · $selectedDateTitle",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = c.textPrimary
+                )
                 TextButton(onClick = { onAddForDate(millisFromKey(selectedDay)) }) {
                     Text("+ Tambah di tanggal ini", fontSize = 12.sp)
                 }
             }
         }
 
-        items(entries.take(10), key = { it.id }) { entry ->
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable { onOpenDetail(entry.id) },
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = c.surface)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        if (selectedEntries.isEmpty()) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = c.surface)
                 ) {
-                    MoodAsset(mood = entry.mood, size = 38.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Text(
-                            entry.activity.ifBlank { entry.mood },
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = c.textPrimary
-                        )
-                        Text(
-                            "${formatShortDate(entry.dateMillis)} · ${formatTimeOnly(entry.dateMillis)}",
-                            fontSize = 12.sp,
-                            color = c.textSecondary
+                            text = "Belum ada catatan pada $selectedDateTitle",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = c.textSecondary,
+                            textAlign = TextAlign.Center
                         )
                     }
-                    Icon(Icons.Rounded.ChevronRight, null, tint = c.textSecondary)
+                }
+            }
+        } else {
+            items(selectedEntries, key = { it.id }) { entry ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable { onOpenDetail(entry.id) },
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = c.surface)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        MoodAsset(mood = entry.mood, size = 38.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                entry.activity.ifBlank { entry.mood },
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = c.textPrimary
+                            )
+                            Text(
+                                "${formatShortDate(entry.dateMillis)} · ${formatTimeOnly(entry.dateMillis)}",
+                                fontSize = 12.sp,
+                                color = c.textSecondary
+                            )
+                        }
+                        Icon(Icons.Rounded.ChevronRight, null, tint = c.textSecondary)
+                    }
                 }
             }
         }
